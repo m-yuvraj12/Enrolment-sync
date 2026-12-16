@@ -1,0 +1,7 @@
+/var/*
+!/var/.gitkeep
+/web/node_modules
+/web/dist
+.env
+*.log
+.phpunit.cache
