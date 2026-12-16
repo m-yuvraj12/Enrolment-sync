@@ -530,7 +530,7 @@ final class ImportService
     {
         $after = 0;
         $stmt = $this->pdo->prepare(
-            'SELECT line, file_line, action, reason, detail FROM import_rows WHERE batch_id = ? AND line > ? ORDER BY line LIMIT ' . self::PAGE,
+            'SELECT line, file_line, action, reason, detail, raw FROM import_rows WHERE batch_id = ? AND line > ? ORDER BY line LIMIT ' . self::PAGE,
         );
         while (true) {
             $stmt->execute([$batch, $after]);
@@ -542,6 +542,7 @@ final class ImportService
                 $after = (int) $r['line'];
                 $r['line'] = (int) $r['line'];
                 $r['file_line'] = (int) $r['file_line'];
+                $r['raw'] = json_decode((string) $r['raw'], true);
                 yield $r;
             }
         }
