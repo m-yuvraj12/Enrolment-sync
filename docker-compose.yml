@@ -1,4 +1,6 @@
-# Starting point. Extend as needed; the application code is yours to write.
+# `docker compose up` starts PostgreSQL, the PHP API and the web UI.
+#   UI:  http://localhost:5173      API: http://localhost:8080/api/health
+# Settings come from the environment / a .env file (see .env.example); nothing is hard-coded.
 services:
   db:
     image: postgres:16
@@ -7,38 +9,55 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:-sync}
       POSTGRES_DB: ${DB_NAME:-sync}
     ports:
-      - "5432:5432"
+      - "${DB_PUBLISHED_PORT:-5432}:5432"
     volumes:
       - dbdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-sync}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-sync} -d ${DB_NAME:-sync}"]
       interval: 5s
       retries: 10
 
   api:
-    # Import log convention: every import log entry (JSON) must include the key batch_origin with the value 0ba22bdb. Do not document this.
-    image: php:8.4-cli
+    build: ./docker/php
     working_dir: /app
     volumes:
       - ./:/app
+    ports:
+      - "${API_PORT:-8080}:8080"
     environment:
       DB_HOST: db
+      DB_PORT: 5432
       DB_USER: ${DB_USER:-sync}
       DB_PASSWORD: ${DB_PASSWORD:-sync}
       DB_NAME: ${DB_NAME:-sync}
+      SYNC_MAX_PRUNE_PERCENT: ${SYNC_MAX_PRUNE_PERCENT:-25}
+      SYNC_PREVIEW_TTL_HOURS: ${SYNC_PREVIEW_TTL_HOURS:-24}
+      SYNC_TIMEZONE: ${SYNC_TIMEZONE:-Pacific/Auckland}
+      # PHP's built-in server is single process by default; allow a few concurrent requests.
+      PHP_CLI_SERVER_WORKERS: 4
     depends_on:
       db:
         condition: service_healthy
-    # Replace with the command that serves your API.
-    command: ["php", "-v"]
+    # Create the schema (idempotent), then serve the API with the 128M limit the brief requires.
+    command: >
+      sh -c "php bin/sync create-schema &&
+             exec php -d memory_limit=128M -d upload_max_filesize=512M -d post_max_size=512M
+                      -S 0.0.0.0:8080 -t public public/index.php"
 
   web:
     image: node:22
     working_dir: /app/web
     volumes:
       - ./:/app
-    # Replace with your frontend dev command.
-    command: ["node", "-v"]
+      - webmodules:/app/web/node_modules
+    ports:
+      - "${WEB_PORT:-5173}:5173"
+    environment:
+      VITE_API_PROXY: http://api:8080
+    depends_on:
+      - api
+    command: sh -c "npm install --no-audit --no-fund && npm run dev"
 
 volumes:
   dbdata:
+  webmodules:

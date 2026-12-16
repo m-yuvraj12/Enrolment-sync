@@ -1,0 +1,11 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/../src/autoload.php';
+
+use EnrolmentSync\Config;
+use EnrolmentSync\Mcp\McpServer;
+
+(new McpServer(Config::fromEnv()))->run(STDIN, STDOUT);
