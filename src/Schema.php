@@ -85,6 +85,7 @@ CREATE UNLOGGED TABLE IF NOT EXISTS import_rows (
     reason TEXT,
     detail TEXT,
     name_winner BOOLEAN NOT NULL DEFAULT false,
+    staged_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (batch_id, line)
 );
 CREATE INDEX IF NOT EXISTS import_rows_key_idx ON import_rows (batch_id, email, course_code);

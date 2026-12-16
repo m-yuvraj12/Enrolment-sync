@@ -39,7 +39,7 @@ final class Database
 
     public static function cleanMessage(PDOException $e): string
     {
-        $msg = preg_replace('/^SQLSTATE\[[0-9A-Z]+\]:\s*[^:]*:\s*(\d+\s*)?/', '', $e->getMessage()) ?? $e->getMessage();
+        $msg = preg_replace('/^SQLSTATE\[[^\]]+\]:?\s*(\[\d+\]\s*)?([A-Za-z ]+:\s*)?(\d+\s+)?/', '', $e->getMessage()) ?? $e->getMessage();
 
         return trim(explode("\n", $msg)[0]);
     }

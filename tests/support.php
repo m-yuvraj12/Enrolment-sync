@@ -60,9 +60,3 @@ function service(?PDO $pdo = null): ImportService
 
     return new ImportService($pdo ?? db(), $config);
 }
-
-/** @return array<int,array{action:string,reason:string}> keyed by data row number */
-function outcomes(\EnrolmentSync\Import\ImportReport $report): array
-{
-    return $report->rows;
-}
